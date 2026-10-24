@@ -1,522 +1,810 @@
 <!DOCTYPE html>
-<html lang="ja">
-
+<html lang="ja" class="dark">
 <head>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-N47EPZDZGS"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
-
-        gtag('config', 'G-N47EPZDZGS');
-    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ミニ「パーティクルライフ」</title>
-    <!-- Tailwind CSS CDNを読み込み -->
+    <title>AURA — Modern Personal Journal</title>
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        /* Interフォントを適用 */
-        body {
-            font-family: "Inter", sans-serif;
-            background-color: #f0f4f8;
-            /* 薄いグレーの背景 */
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
-            box-sizing: border-box;
-            /* 修正: 画面が切れる問題を解決するため、必要に応じて縦スクロールを許可 */
-            overflow-y: auto;
-            overflow-x: hidden;
-            /* 横スクロールは常に非表示 */
-        }
-
-        canvas {
-            background-color: #1a202c;
-            /* ダークな背景色 */
-            border: 2px solid #4a5568;
-            /* 濃いめのボーダー */
-            border-radius: 12px;
-            /* 角を丸くする */
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
-            /* 影 */
-            display: block;
-            touch-action: none;
-            /* タッチイベントのデフォルト動作を無効化 */
-            width: 100%;
-            /* レスポンシブ幅 */
-            max-width: 800px;
-            /* 最大幅 */
-            aspect-ratio: 1 / 1;
-            /* 正方形を維持 */
-        }
-
-        .container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 20px;
-            width: 100%;
-            max-width: 800px;
-            /* 最大幅を設定 */
-        }
-
-        .controls {
-            display: flex;
-            flex-wrap: wrap;
-            /* ボタンが収まらない場合に折り返す */
-            justify-content: center;
-            gap: 15px;
-            padding: 15px;
-            background-color: #ffffff;
-            border-radius: 12px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-        }
-
-        .button {
-            padding: 10px 20px;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease-in-out;
-            border: none;
-            outline: none;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-
-        .button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-        }
-
-        .button:active {
-            transform: translateY(0);
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-        }
-
-        .button-primary {
-            background-color: #4f46e5;
-            /* インディゴ */
-            color: white;
-        }
-
-        .button-secondary {
-            background-color: #6b7280;
-            /* グレー */
-            color: white;
-        }
-
-        .button-success {
-            background-color: #22c55e;
-            /* エメラルド */
-            color: white;
-        }
-
-        .button-info {
-            background-color: #0ea5e9;
-            /* スカイブルー */
-            color: white;
-        }
-
-        /* レスポンシブデザイン */
-        @media (max-width: 640px) {
-            .controls {
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            .button {
-                width: 100%;
-            }
-        }
-
-        /* Cookie Consent Pop-up Styles */
-        .cookie-consent-popup {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background-color: #2c3e50;
-            /* Deep blue-gray, similar to header */
-            color: #ecf0f1;
-            /* Light text */
-            padding: 1rem 1.5rem;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 1rem;
-            z-index: 1000;
-            /* Ensure it's on top of other content */
-            box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.2);
-            transform: translateY(100%);
-            /* Start off-screen */
-            transition: transform 0.5s ease-out;
-            /* Smooth slide-up animation */
-        }
-
-        .cookie-consent-popup.show {
-            transform: translateY(0);
-            /* Slide into view */
-        }
-
-        .cookie-consent-popup p {
-            margin-bottom: 0.5rem;
-            text-align: center;
-            font-size: 0.9rem;
-            line-height: 1.4;
-        }
-
-        .cookie-consent-popup a {
-            color: #90caf9;
-            /* Light blue for links */
-            text-decoration: underline;
-            transition: color 0.2s ease-in-out;
-        }
-
-        .cookie-consent-popup a:hover {
-            color: #e3f2fd;
-        }
-
-        .cookie-consent-popup button {
-            background-color: #3498db;
-            /* Blue button */
-            color: white;
-            padding: 0.75rem 1.5rem;
-            border-radius: 0.5rem;
-            font-weight: bold;
-            transition: background-color 0.2s ease-in-out, transform 0.1s ease-in-out;
-            border: none;
-            cursor: pointer;
-        }
-
-        .cookie-consent-popup button:hover {
-            background-color: #2980b9;
-            /* Darker blue on hover */
-            transform: translateY(-2px);
-        }
-
-        /* Responsive adjustments for the pop-up */
-        @media (min-width: 640px) {
-
-            /* sm breakpoint */
-            .cookie-consent-popup {
-                flex-direction: row;
-                justify-content: space-between;
-                padding: 1rem 2rem;
-            }
-
-            .cookie-consent-popup p {
-                text-align: left;
-                margin-bottom: 0;
-            }
-        }
-    </style>
-</head>
-
-<body>
-    <div class="container">
-        <h1 class="text-3xl font-bold text-gray-800 mb-4">ミニ「パーティクルライフ」</h1>
-        <canvas id="particleLifeCanvas"></canvas>
-        <div class="controls">
-            <button id="startButton" class="button button-success">開始</button>
-            <button id="stopButton" class="button button-secondary">停止</button>
-            <button id="resetButton" class="button button-primary">リセット</button>
-            <label for="numParticles" class="text-gray-700 flex items-center gap-2">
-                粒子数:
-                <input type="number" id="numParticles" value="200" min="50" max="1000" step="50"
-                    class="w-24 p-2 border border-gray-300 rounded-md focus:ring-indigo-500 focus:border-indigo-500">
-            </label>
-            <label for="numTypes" class="text-gray-700 flex items-center gap-2">
-                種類数:
-                <input type="number" id="numTypes" value="3" min="2" max="6" step="1"
-                    class="w-24 p-2 border border-gray-300 rounded-md focus:ring-indigo-500 focus:border-indigo-500">
-            </label>
-        </div>
-    </div>
-
     <script>
-        // Get canvas element and context
-        const canvas = document.getElementById('particleLifeCanvas');
-        const ctx = canvas.getContext('2d');
-
-        // Get control elements
-        const startButton = document.getElementById('startButton');
-        const stopButton = document.getElementById('stopButton');
-        const resetButton = document.getElementById('resetButton');
-        const numParticlesInput = document.getElementById('numParticles');
-        const numTypesInput = document.getElementById('numTypes');
-
-        // Simulation parameters
-        let numParticles = parseInt(numParticlesInput.value);
-        let numTypes = parseInt(numTypesInput.value);
-        const particleRadius = 2; // Radius of each particle for drawing
-        const maxSpeed = 5; // Maximum speed to prevent particles from flying off
-        const friction = 0.9; // Friction to slow down particles
-        const interactionRadius = 100; // Max distance for interaction
-        const minInteractionDistance = 10; // Min distance for interaction (repulsion zone)
-        const forceStrengthMultiplier = 0.5; // Overall force strength multiplier
-
-        let particles = []; // Array to hold particle objects
-        let interactionMatrix = []; // Matrix defining interaction strengths between types
-        let animationFrameId = null; // requestAnimationFrame ID
-        let isRunning = false; // Simulation running state
-
-        // Define colors for different particle types
-        const typeColors = [
-            '#ef4444', // Red (Type 0)
-            '#22c55e', // Green (Type 1)
-            '#3b82f6', // Blue (Type 2)
-            '#eab308', // Yellow (Type 3)
-            '#a855f7', // Purple (Type 4)
-            '#06b6d4'  // Cyan (Type 5)
-        ];
-
-        /**
-         * Particle class definition.
-         * Each particle has position, velocity, type, and color.
-         */
-        class Particle {
-            constructor(x, y, type) {
-                this.x = x;
-                this.y = y;
-                this.vx = (Math.random() - 0.5) * 2; // Initial random velocity
-                this.vy = (Math.random() - 0.5) * 2;
-                this.type = type;
-                this.color = typeColors[type % typeColors.length]; // Assign color based on type
-            }
-
-            /**
-             * Draws the particle on the canvas.
-             */
-            draw() {
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, particleRadius, 0, Math.PI * 2);
-                ctx.fillStyle = this.color;
-                ctx.fill();
-            }
-        }
-
-        /**
-         * Initializes canvas size and sets up event listeners for resizing.
-         */
-        function initializeCanvasSize() {
-            // Set canvas width to fill parent, up to a max-width
-            const containerWidth = canvas.parentElement.clientWidth - 40; // Account for padding
-            canvas.width = Math.min(containerWidth, 800);
-            canvas.height = canvas.width; // Keep it square
-        }
-
-        /**
-         * Generates a random interaction matrix.
-         * Each value represents the force strength between two types.
-         */
-        function generateInteractionMatrix() {
-            interactionMatrix = [];
-            for (let i = 0; i < numTypes; i++) {
-                interactionMatrix[i] = [];
-                for (let j = 0; j < numTypes; j++) {
-                    // Random value between -1 and 1
-                    interactionMatrix[i][j] = (Math.random() * 2 - 1) * forceStrengthMultiplier;
-                }
-            }
-            console.log("Interaction Matrix:", interactionMatrix);
-        }
-
-        /**
-         * Initializes particles with random positions and types.
-         */
-        function initializeParticles() {
-            particles = [];
-            for (let i = 0; i < numParticles; i++) {
-                const x = Math.random() * canvas.width;
-                const y = Math.random() * canvas.height;
-                const type = Math.floor(Math.random() * numTypes);
-                particles.push(new Particle(x, y, type));
-            }
-        }
-
-        /**
-         * Draws all particles on the canvas.
-         */
-        function draw() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height); // Clear canvas
-            particles.forEach(p => p.draw()); // Draw each particle
-        }
-
-        /**
-         * Updates the state of all particles based on interactions.
-         */
-        function update() {
-            // Calculate forces for each particle
-            for (let i = 0; i < particles.length; i++) {
-                const pA = particles[i];
-                for (let j = 0; j < particles.length; j++) {
-                    if (i === j) continue; // A particle does not interact with itself
-                    const pB = particles[j];
-
-                    const dx = pB.x - pA.x;
-                    const dy = pB.y - pA.y;
-                    let dist = Math.sqrt(dx * dx + dy * dy);
-
-                    // Normalize distance to avoid division by zero and handle very close particles
-                    if (dist === 0) dist = 0.0001;
-
-                    // Get interaction strength from the matrix
-                    const strength = interactionMatrix[pA.type][pB.type];
-
-                    // Apply force based on distance and strength
-                    // This is a simplified force function. More complex functions exist.
-                    if (dist < interactionRadius) {
-                        let force = 0;
-                        if (dist < minInteractionDistance) {
-                            // Strong repulsion at very close distances
-                            force = -0.5 * (minInteractionDistance - dist) / minInteractionDistance;
-                        } else {
-                            // Attraction/Repulsion based on strength and distance
-                            force = strength * (1 - dist / interactionRadius);
-                        }
-
-                        // Apply force to velocity
-                        pA.vx += (dx / dist) * force;
-                        pA.vy += (dy / dist) * force;
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            400: '#a78bfa',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            900: '#4c1d95',
+                        },
+                        darkbg: '#0f172a',
+                        darkcard: 'rgba(30, 41, 59, 0.7)',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        serif: ['Playfair Display', 'Georgia', 'serif'],
                     }
                 }
             }
-
-            // Update positions and apply boundary conditions
-            for (let i = 0; i < particles.length; i++) {
-                const p = particles[i];
-
-                // Apply friction
-                p.vx *= friction;
-                p.vy *= friction;
-
-                // Clamp speed to maxSpeed
-                const speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
-                if (speed > maxSpeed) {
-                    p.vx = (p.vx / speed) * maxSpeed;
-                    p.vy = (p.vy / speed) * maxSpeed;
-                }
-
-                // Update position
-                p.x += p.vx;
-                p.y += p.vy;
-
-                // Boundary conditions: Wrap around the edges
-                if (p.x < 0) p.x += canvas.width;
-                if (p.x > canvas.width) p.x -= canvas.width;
-                if (p.y < 0) p.y += canvas.height;
-                if (p.y > canvas.height) p.y -= canvas.height;
-            }
         }
-
-        /**
-         * Main animation loop.
-         */
-        function animate() {
-            update(); // Update particle states
-            draw();   // Draw particles
-            animationFrameId = requestAnimationFrame(animate); // Continue loop
-        }
-
-        /**
-         * Starts the simulation.
-         */
-        function startSimulation() {
-            if (!isRunning) {
-                isRunning = true;
-                animate();
-                startButton.disabled = true;
-                stopButton.disabled = false;
-            }
-        }
-
-        /**
-         * Stops the simulation.
-         */
-        function stopSimulation() {
-            if (isRunning) {
-                isRunning = false;
-                cancelAnimationFrame(animationFrameId);
-                animationFrameId = null;
-                startButton.disabled = false;
-                stopButton.disabled = true;
-            }
-        }
-
-        /**
-         * Resets the simulation with new random particles and interaction matrix.
-         */
-        function resetSimulation() {
-            stopSimulation(); // Stop if running
-            numParticles = parseInt(numParticlesInput.value);
-            numTypes = parseInt(numTypesInput.value);
-            generateInteractionMatrix(); // Generate new interaction rules
-            initializeParticles(); // Create new particles
-            draw(); // Initial draw
-            startButton.disabled = false; // Enable start button
-        }
-
-        // Event Listeners
-        startButton.addEventListener('click', startSimulation);
-        stopButton.addEventListener('click', stopSimulation);
-        resetButton.addEventListener('click', resetSimulation);
-
-        // Handle changes in particle count or type count
-        numParticlesInput.addEventListener('change', resetSimulation);
-        numTypesInput.addEventListener('change', resetSimulation);
-
-        // Handle window resize
-        window.addEventListener('resize', () => {
-            stopSimulation(); // Stop simulation on resize
-            initializeCanvasSize(); // Re-initialize canvas size
-            resetSimulation(); // Reset particles and interaction matrix
-        });
-
-        // Initial setup when the window loads
-        window.onload = function () {
-            initializeCanvasSize(); // Set initial canvas size
-            resetSimulation(); // Perform initial setup (generate matrix, create particles, draw)
-        };
     </script>
-    <!-- Cookie Consent Pop-up HTML -->
-    <div id="cookieConsentPopup" class="cookie-consent-popup">
-        <p>
-            本ウェブサイトでは、サイトの改善のためにクッキーを使用しています。
-            詳細については、<a href="privacypolicy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>をご覧ください。
-        </p>
-        <button id="acceptCookie">同意する</button>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Custom scrollbar & glassmorphism enhancements */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.5);
+        }
+        .glass-panel {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        /* Custom transitions */
+        .fade-in {
+            animation: fadeIn 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans min-h-screen antialiased flex flex-col md:flex-row transition-colors duration-300">
+
+    <!-- Mobile Header -->
+    <header class="md:hidden flex items-center justify-between p-4 bg-white/80 dark:bg-slate-900/80 backdrop-blur border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+        <div class="flex items-center space-x-2">
+            <span class="text-2xl font-serif font-bold text-brand-600 dark:text-brand-400">AURA</span>
+            <span class="text-xs tracking-widest uppercase text-slate-400">Journal</span>
+        </div>
+        <div class="flex items-center space-x-3">
+            <button id="themeToggleMobile" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i class="fa-solid fa-moon dark:hidden text-slate-600"></i>
+                <i class="fa-solid fa-sun hidden dark:block text-amber-400"></i>
+            </button>
+            <button id="mobileMenuBtn" class="p-2 text-slate-600 dark:text-slate-300 focus:outline-none">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Sidebar Overlay for Mobile -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden md:hidden"></div>
+
+    <!-- Sidebar Navigation & Calendar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-80 bg-white/90 dark:bg-slate-900/90 glass-panel border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out md:static md:z-auto shrink-0 h-screen">
+        <!-- Sidebar Header -->
+        <div class="p-6 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-serif font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+                    <span class="inline-block w-3 h-3 rounded-full bg-brand-500"></span>
+                    AURA
+                </h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Mindful Daily Journaling</p>
+            </div>
+            <button id="themeToggle" class="hidden md:flex p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i class="fa-solid fa-moon dark:hidden text-slate-600"></i>
+                <i class="fa-solid fa-sun hidden dark:block text-amber-400"></i>
+            </button>
+        </div>
+
+        <!-- Action Button -->
+        <div class="p-4">
+            <button id="btnNewEntry" class="w-full py-3 px-4 bg-brand-600 hover:bg-brand-500 text-white font-medium rounded-xl shadow-lg shadow-brand-500/20 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                <i class="fa-solid fa-pen-nib"></i>
+                <span>新規日記を作成</span>
+            </button>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="px-4 pb-2">
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+                <input type="text" id="searchInput" placeholder="日記を検索・タグ検索..." 
+                       class="w-full pl-9 pr-8 py-2 text-sm bg-slate-100 dark:bg-slate-800/70 border border-transparent focus:border-brand-500 rounded-xl focus:outline-none dark:text-slate-200 placeholder-slate-400 transition">
+                <button id="clearSearch" class="hidden absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i class="fa-solid fa-circle-xmark text-sm"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Scrollable Sidebar Content -->
+        <div class="flex-1 overflow-y-auto px-4 py-2 space-y-6">
+            
+            <!-- Calendar Section -->
+            <div class="bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 id="calendarMonthYear" class="text-sm font-semibold text-slate-800 dark:text-slate-200"></h2>
+                    <div class="flex items-center space-x-1">
+                        <button id="prevMonthBtn" class="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-slate-500 transition"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+                        <button id="nextMonthBtn" class="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-slate-500 transition"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+                    </div>
+                </div>
+                <!-- Weekday Headers -->
+                <div class="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400 mb-1">
+                    <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+                </div>
+                <!-- Calendar Grid -->
+                <div id="calendarGrid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+            </div>
+
+            <!-- Mood Filter Filter Bar -->
+            <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2 px-1">Mood Filter</span>
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="moodFilterContainer">
+                    <button data-mood="all" class="mood-filter-btn px-2.5 py-1 text-xs rounded-lg border border-brand-500 bg-brand-500/10 text-brand-600 dark:text-brand-400 font-medium whitespace-nowrap transition">All</button>
+                    <button data-mood="😊" class="mood-filter-btn px-2.5 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 whitespace-nowrap transition">😊 穏やか</button>
+                    <button data-mood="🌿" class="mood-filter-btn px-2.5 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 whitespace-nowrap transition">🌿 リフレッシュ</button>
+                    <button data-mood="🌙" class="mood-filter-btn px-2.5 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 whitespace-nowrap transition">🌙 思考</button>
+                    <button data-mood="☕" class="mood-filter-btn px-2.5 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 whitespace-nowrap transition">☕ 集中</button>
+                    <button data-mood="🔥" class="mood-filter-btn px-2.5 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 whitespace-nowrap transition">🔥 情熱</button>
+                </div>
+            </div>
+
+            <!-- Recent Entry List -->
+            <div>
+                <div class="flex items-center justify-between mb-2 px-1">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Entries</span>
+                    <span id="entryCountBadge" class="text-[10px] bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-2 py-0.5 rounded-full font-mono">0</span>
+                </div>
+                <div id="entrySidebarList" class="space-y-1">
+                    <!-- Sidebar list items dynamically appended -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Footer -->
+        <div class="p-4 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400">
+            AURA Journal &copy; 2026
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-[calc(100vh-57px)] md:h-screen overflow-hidden bg-slate-50/50 dark:bg-slate-950/50">
+
+        <!-- VIEW MODE PANEL -->
+        <div id="viewPanel" class="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 flex flex-col items-center">
+            <div id="viewContainer" class="w-full max-w-3xl space-y-6 fade-in">
+                <!-- Dynamic Entry Content Loaded Here -->
+            </div>
+        </div>
+
+        <!-- EDIT/CREATE MODE PANEL -->
+        <div id="editorPanel" class="hidden flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 flex flex-col items-center">
+            <form id="entryForm" class="w-full max-w-3xl space-y-6 fade-in bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 md:p-8 shadow-xl">
+                <input type="hidden" id="editEntryId" value="">
+                
+                <!-- Editor Top Header -->
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm font-semibold text-brand-600 dark:text-brand-400" id="editorTitleLabel">新規エントリー作成</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" id="btnCancelEdit" class="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition">
+                            キャンセル
+                        </button>
+                        <button type="submit" class="px-5 py-2 text-xs font-medium bg-brand-600 hover:bg-brand-500 text-white rounded-xl shadow-md shadow-brand-500/20 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-check"></i>
+                            <span>保存する</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Date & Mood Pickers -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">日付</label>
+                        <input type="date" id="inputDate" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-500 dark:text-slate-100">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">今日の気分 (Mood)</label>
+                        <div class="flex items-center gap-2" id="moodSelector">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="mood" value="😊" class="peer hidden" checked>
+                                <span class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:bg-brand-500/10 peer-checked:border-brand-500 peer-checked:text-brand-500 inline-block text-sm transition">😊 穏やか</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="mood" value="🌿" class="peer hidden">
+                                <span class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:bg-brand-500/10 peer-checked:border-brand-500 peer-checked:text-brand-500 inline-block text-sm transition">🌿 リフレッシュ</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="mood" value="🌙" class="peer hidden">
+                                <span class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:bg-brand-500/10 peer-checked:border-brand-500 peer-checked:text-brand-500 inline-block text-sm transition">🌙 思考</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="mood" value="☕" class="peer hidden">
+                                <span class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:bg-brand-500/10 peer-checked:border-brand-500 peer-checked:text-brand-500 inline-block text-sm transition">☕ 集中</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="mood" value="🔥" class="peer hidden">
+                                <span class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:bg-brand-500/10 peer-checked:border-brand-500 peer-checked:text-brand-500 inline-block text-sm transition">🔥 情熱</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Title Input -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">タイトル</label>
+                    <input type="text" id="inputTitle" placeholder="今日の出来事や思考のタイトル..." required class="w-full px-4 py-2.5 text-base font-serif font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-500 dark:text-slate-100">
+                </div>
+
+                <!-- Content Textarea with Markdown Helper Toolbar -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">本文 (Markdown風記法サポート: # 見出し, **太字**, - リスト)</label>
+                        <div class="flex items-center space-x-1 text-xs text-slate-400">
+                            <button type="button" onclick="insertFormat('**', '**')" class="px-2 py-0.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded font-bold">B</button>
+                            <button type="button" onclick="insertFormat('*', '*')" class="px-2 py-0.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded italic">I</button>
+                            <button type="button" onclick="insertFormat('# ')" class="px-2 py-0.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded font-semibold">H1</button>
+                            <button type="button" onclick="insertFormat('- ')" class="px-2 py-0.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded">• List</button>
+                        </div>
+                    </div>
+                    <textarea id="inputContent" rows="12" placeholder="心に残った瞬間やアイデアをここに記しましょう..." required class="w-full px-4 py-3 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-500 leading-relaxed font-sans dark:text-slate-100 resize-y"></textarea>
+                </div>
+
+                <!-- Tags Input -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">タグ (カンマ区切り)</label>
+                    <input type="text" id="inputTags" placeholder="思考, 読書, 旅, アイデア" class="w-full px-4 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-500 dark:text-slate-100">
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- Notification Toast Container -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 px-4 py-3 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toastMsg">メッセージ</span>
     </div>
 
+    <!-- JavaScript Application Logic -->
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const cookieConsentPopup = document.getElementById('cookieConsentPopup');
-            const acceptCookieButton = document.getElementById('acceptCookie');
-            const cookieConsentKey = 'cookie_consent_given';
+        // Sample Initial Journal Entries
+        const INITIAL_ENTRIES = [
+            {
+                id: "entry-1",
+                title: "静かな朝のコーヒーと新しいプロジェクト構想",
+                date: "2026-10-24",
+                mood: "☕",
+                tags: ["日常", "アイデア", "カフェ"],
+                content: "今朝は少し早起きをして、静かなカフェで温かいフラットホワイトを飲みながら手帳を開いた。\n\n新しいUIデザインの構想を練るのに最高の環境だった。頭の中にある雑多なアイデアが、少しずつ整理されていく感覚がとても心地よい。\n\n### 今日の気づき\n- **朝の1時間は夜の3時間に匹敵する**集中力を生む。\n- 定期的にデジタルデトックスの時間を設ける重要性。\n\n夜は久しぶりにゆっくり本を読んで過ごそうと思う。"
+            },
+            {
+                id: "entry-2",
+                title: "秋の散歩とカメラの記録",
+                date: "2026-10-20",
+                mood: "🌿",
+                tags: ["散歩", "写真", "休日"],
+                content: "近所の公園をカメラを持って歩いた。木々が少しずつ色づき始めていて、秋の深まりを感じる。\n\n光の差し込み方がとても綺麗で、何枚かお気に入りの写真が撮れた。風が冷たくなってきたけれど、歩いていると体がポカポカしてくる。\n\n- 紅葉のピークは来週あたりになりそう\n- 新しいレンズのテストも兼ねて良いハイキングだった"
+            },
+            {
+                id: "entry-3",
+                title: "深夜の読書と静寂",
+                date: "2026-10-15",
+                mood: "🌙",
+                tags: ["読書", "夜", "思考"],
+                content: "部屋の明かりを落とし、小さなデスクライトだけで読書を楽しむ時間。\n\n世界が静まり返ったこの時間帯は、普段見落としがちな深い感情や考えに向き合える気がする。明日も良い一日になるといいな。"
+            }
+        ];
 
-            // Check if consent has been given previously
-            if (!localStorage.getItem(cookieConsentKey)) {
-                // If not, show the pop-up after a short delay
-                setTimeout(() => {
-                    cookieConsentPopup.classList.add('show');
-                }, 1000); // Show after 1 second
+        // Global State
+        let entries = [];
+        let currentEntryId = null;
+        let selectedMoodFilter = 'all';
+        let searchQuery = '';
+        let calendarCurrentDate = new Date();
+
+        // DOM Elements
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const viewPanel = document.getElementById('viewPanel');
+        const editorPanel = document.getElementById('editorPanel');
+        const viewContainer = document.getElementById('viewContainer');
+        const entryForm = document.getElementById('entryForm');
+        const entrySidebarList = document.getElementById('entrySidebarList');
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearch');
+        const calendarGrid = document.getElementById('calendarGrid');
+        const calendarMonthYear = document.getElementById('calendarMonthYear');
+
+        // Initialization
+        window.addEventListener('DOMContentLoaded', () => {
+            loadEntries();
+            setupEventListeners();
+            renderCalendar();
+            renderSidebarEntries();
+            
+            // Show initial entry
+            if (entries.length > 0) {
+                selectEntry(entries[0].id);
+            } else {
+                showNewEntryEditor();
+            }
+        });
+
+        // LocalStorage Load & Save
+        function loadEntries() {
+            const saved = localStorage.getItem('aura_journal_entries');
+            if (saved) {
+                try {
+                    entries = JSON.parse(saved);
+                } catch(e) {
+                    entries = INITIAL_ENTRIES;
+                }
+            } else {
+                entries = INITIAL_ENTRIES;
+                saveEntries();
+            }
+        }
+
+        function saveEntries() {
+            localStorage.setItem('aura_journal_entries', JSON.stringify(entries));
+        }
+
+        // Setup Event Listeners
+        function setupEventListeners() {
+            // Mobile Sidebar Toggle
+            mobileMenuBtn.addEventListener('click', toggleMobileSidebar);
+            sidebarOverlay.addEventListener('click', toggleMobileSidebar);
+
+            // Dark Mode Toggles
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+            document.getElementById('themeToggleMobile').addEventListener('click', toggleTheme);
+
+            // New Entry Action
+            document.getElementById('btnNewEntry').addEventListener('click', () => {
+                showNewEntryEditor();
+                if (window.innerWidth < 768) toggleMobileSidebar();
+            });
+
+            // Form Submit / Cancel
+            entryForm.addEventListener('submit', handleSaveEntry);
+            document.getElementById('btnCancelEdit').addEventListener('click', () => {
+                if (currentEntryId) {
+                    showViewPanel();
+                } else if (entries.length > 0) {
+                    selectEntry(entries[0].id);
+                }
+            });
+
+            // Search Bar Input
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value.toLowerCase().trim();
+                clearSearchBtn.classList.toggle('hidden', searchQuery === '');
+                renderSidebarEntries();
+            });
+
+            clearSearchBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                searchQuery = '';
+                clearSearchBtn.classList.add('hidden');
+                renderSidebarEntries();
+            });
+
+            // Mood Filter Buttons
+            document.getElementById('moodFilterContainer').addEventListener('click', (e) => {
+                const btn = e.target.closest('.mood-filter-btn');
+                if (!btn) return;
+                
+                document.querySelectorAll('.mood-filter-btn').forEach(b => {
+                    b.classList.remove('border-brand-500', 'bg-brand-500/10', 'text-brand-600', 'dark:text-brand-400', 'font-medium');
+                    b.classList.add('border-slate-200', 'dark:border-slate-800');
+                });
+
+                btn.classList.add('border-brand-500', 'bg-brand-500/10', 'text-brand-600', 'dark:text-brand-400', 'font-medium');
+                btn.classList.remove('border-slate-200', 'dark:border-slate-800');
+
+                selectedMoodFilter = btn.dataset.mood;
+                renderSidebarEntries();
+            });
+
+            // Calendar Month Navigation
+            document.getElementById('prevMonthBtn').addEventListener('click', () => {
+                calendarCurrentDate.setMonth(calendarCurrentDate.getMonth() - 1);
+                renderCalendar();
+            });
+            document.getElementById('nextMonthBtn').addEventListener('click', () => {
+                calendarCurrentDate.setMonth(calendarCurrentDate.getMonth() + 1);
+                renderCalendar();
+            });
+        }
+
+        // Theme Toggle Logic
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            showToast('テーマを切り替えました');
+        }
+
+        function toggleMobileSidebar() {
+            sidebar.classList.toggle('-translate-x-full');
+            sidebarOverlay.classList.toggle('hidden');
+        }
+
+        // Render Sidebar List Items
+        function renderSidebarEntries() {
+            entrySidebarList.innerHTML = '';
+
+            const filtered = entries.filter(item => {
+                const matchesMood = selectedMoodFilter === 'all' || item.mood === selectedMoodFilter;
+                const matchesSearch = searchQuery === '' || 
+                    item.title.toLowerCase().includes(searchQuery) ||
+                    item.content.toLowerCase().includes(searchQuery) ||
+                    (item.tags && item.tags.some(t => t.toLowerCase().includes(searchQuery)));
+                return matchesMood && matchesSearch;
+            });
+
+            document.getElementById('entryCountBadge').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                entrySidebarList.innerHTML = `
+                    <div class="text-center py-8 text-xs text-slate-400">
+                        該当する日記がありません
+                    </div>
+                `;
+                return;
             }
 
-            // Event listener for the "Accept" button
-            acceptCookieButton.addEventListener('click', () => {
-                // Hide the pop-up
-                cookieConsentPopup.classList.remove('show');
-                // Store consent in local storage
-                localStorage.setItem(cookieConsentKey, 'true');
+            // Sort by date descending
+            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            filtered.forEach(item => {
+                const isActive = item.id === currentEntryId;
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-xl border cursor-pointer transition flex flex-col gap-1 ${
+                    isActive 
+                    ? 'bg-brand-500/10 border-brand-500/50 dark:bg-brand-500/20' 
+                    : 'bg-white/50 dark:bg-slate-800/40 border-slate-200/60 dark:border-slate-800/60 hover:border-slate-300 dark:hover:border-slate-700'
+                }`;
+
+                card.onclick = () => {
+                    selectEntry(item.id);
+                    if (window.innerWidth < 768) toggleMobileSidebar();
+                };
+
+                const snippet = item.content.replace(/[#*`\n]/g, ' ').slice(0, 45) + '...';
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between text-[11px] text-slate-400">
+                        <span class="font-mono">${item.date}</span>
+                        <span>${item.mood}</span>
+                    </div>
+                    <h3 class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">${escapeHtml(item.title)}</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">${escapeHtml(snippet)}</p>
+                `;
+                entrySidebarList.appendChild(card);
             });
-        });
+        }
+
+        // Render Calendar
+        function renderCalendar() {
+            calendarGrid.innerHTML = '';
+            const year = calendarCurrentDate.getFullYear();
+            const month = calendarCurrentDate.getMonth();
+
+            const monthNames = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"];
+            calendarMonthYear.textContent = `${year}年 ${monthNames[month]}`;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            // Set of entry dates for indicator
+            const entryDates = new Set(entries.map(e => e.date));
+
+            // Empty slots for previous month
+            for (let i = 0; i < firstDay; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'h-7';
+                calendarGrid.appendChild(emptyCell);
+            }
+
+            // Days of the month
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const hasEntry = entryDates.has(dateStr);
+
+                const dayCell = document.createElement('button');
+                dayCell.className = `h-7 rounded-lg flex flex-col items-center justify-center relative text-xs transition ${
+                    hasEntry 
+                    ? 'font-bold text-brand-600 dark:text-brand-400 hover:bg-brand-500/20' 
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700/50'
+                }`;
+                dayCell.textContent = day;
+
+                if (hasEntry) {
+                    const dot = document.createElement('span');
+                    dot.className = 'w-1 h-1 rounded-full bg-brand-500 absolute bottom-1';
+                    dayCell.appendChild(dot);
+
+                    dayCell.onclick = () => {
+                        const targetEntry = entries.find(e => e.date === dateStr);
+                        if (targetEntry) {
+                            selectEntry(targetEntry.id);
+                        }
+                    };
+                }
+
+                calendarGrid.appendChild(dayCell);
+            }
+        }
+
+        // View Entry Mode
+        function selectEntry(id) {
+            currentEntryId = id;
+            const entry = entries.find(e => e.id === id);
+            if (!entry) return;
+
+            renderSidebarEntries();
+            showViewPanel();
+
+            const formattedContent = parseMarkdown(entry.content);
+            const tagsHtml = (entry.tags || []).map(t => 
+                `<span class="px-2.5 py-1 text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-lg border border-slate-200/80 dark:border-slate-700/60">#${escapeHtml(t)}</span>`
+            ).join(' ');
+
+            viewContainer.innerHTML = `
+                <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 md:p-10 shadow-xl space-y-6">
+                    <!-- Article Meta Header -->
+                    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-6">
+                        <div class="flex items-center space-x-3">
+                            <span class="text-3xl p-2 bg-slate-100 dark:bg-slate-800 rounded-2xl">${entry.mood}</span>
+                            <div>
+                                <time class="text-xs font-mono text-slate-400 block">${entry.date}</time>
+                                <span class="text-xs font-medium text-brand-600 dark:text-brand-400">AURA Journal</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="editCurrentEntry()" class="px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-pen text-slate-400"></i>
+                                <span>編集</span>
+                            </button>
+                            <button onclick="deleteCurrentEntry()" class="px-3.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl border border-rose-200 dark:border-rose-900/50 transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-trash"></i>
+                                <span>削除</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Title -->
+                    <h1 class="text-2xl md:text-3xl font-serif font-bold text-slate-900 dark:text-white leading-tight">
+                        ${escapeHtml(entry.title)}
+                    </h1>
+
+                    <!-- Markdown Content Output -->
+                    <div class="prose dark:prose-invert max-w-none text-slate-700 dark:text-slate-300 leading-relaxed space-y-4 text-sm md:text-base font-sans">
+                        ${formattedContent}
+                    </div>
+
+                    <!-- Tags Footer -->
+                    ${tagsHtml ? `<div class="pt-6 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap gap-2">${tagsHtml}</div>` : ''}
+                </article>
+            `;
+        }
+
+        // Show Editor Mode
+        function showNewEntryEditor() {
+            currentEntryId = null;
+            document.getElementById('editEntryId').value = '';
+            document.getElementById('editorTitleLabel').textContent = '新規エントリー作成';
+            document.getElementById('inputTitle').value = '';
+            document.getElementById('inputDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('inputContent').value = '';
+            document.getElementById('inputTags').value = '';
+            
+            // Set default mood radio
+            const moodRadios = document.getElementsByName('mood');
+            if (moodRadios.length > 0) moodRadios[0].checked = true;
+
+            showEditorPanel();
+        }
+
+        function editCurrentEntry() {
+            const entry = entries.find(e => e.id === currentEntryId);
+            if (!entry) return;
+
+            document.getElementById('editEntryId').value = entry.id;
+            document.getElementById('editorTitleLabel').textContent = 'エントリーの編集';
+            document.getElementById('inputTitle').value = entry.title;
+            document.getElementById('inputDate').value = entry.date;
+            document.getElementById('inputContent').value = entry.content;
+            document.getElementById('inputTags').value = (entry.tags || []).join(', ');
+
+            // Mood radio select
+            const moodRadios = document.getElementsByName('mood');
+            moodRadios.forEach(radio => {
+                radio.checked = (radio.value === entry.mood);
+            });
+
+            showEditorPanel();
+        }
+
+        // Save Entry Handler
+        function handleSaveEntry(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('editEntryId').value || `entry-${Date.now()}`;
+            const title = document.getElementById('inputTitle').value.trim();
+            const date = document.getElementById('inputDate').value;
+            const content = document.getElementById('inputContent').value;
+            const tagsRaw = document.getElementById('inputTags').value;
+            
+            const moodRadios = document.getElementsByName('mood');
+            let selectedMood = '😊';
+            moodRadios.forEach(r => { if (r.checked) selectedMood = r.value; });
+
+            const tags = tagsRaw.split(',')
+                .map(t => t.trim())
+                .filter(t => t.length > 0);
+
+            const newOrUpdatedEntry = {
+                id,
+                title,
+                date,
+                mood: selectedMood,
+                content,
+                tags
+            };
+
+            const index = entries.findIndex(e => e.id === id);
+            if (index >= 0) {
+                entries[index] = newOrUpdatedEntry;
+                showToast('エントリーを更新しました');
+            } else {
+                entries.unshift(newOrUpdatedEntry);
+                showToast('新しいエントリーを保存しました');
+            }
+
+            saveEntries();
+            renderCalendar();
+            selectEntry(id);
+        }
+
+        // Delete Entry
+        function deleteCurrentEntry() {
+            if (!currentEntryId) return;
+            
+            if (confirm('この日記を削除してもよろしいですか？')) {
+                entries = entries.filter(e => e.id !== currentEntryId);
+                saveEntries();
+                renderCalendar();
+                showToast('エントリーを削除しました');
+
+                if (entries.length > 0) {
+                    selectEntry(entries[0].id);
+                } else {
+                    showNewEntryEditor();
+                }
+            }
+        }
+
+        // Panel Switching Helpers
+        function showViewPanel() {
+            viewPanel.classList.remove('hidden');
+            editorPanel.classList.add('hidden');
+        }
+
+        function showEditorPanel() {
+            viewPanel.classList.add('hidden');
+            editorPanel.classList.remove('hidden');
+        }
+
+        // Toast Notification
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // Formatting Helper for Textarea
+        function insertFormat(before, after = '') {
+            const textarea = document.getElementById('inputContent');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const text = textarea.value;
+
+            const selectedText = text.substring(start, end);
+            const replacement = before + selectedText + after;
+
+            textarea.value = text.substring(0, start) + replacement + text.substring(end);
+            textarea.focus();
+            textarea.setSelectionRange(start + before.length, end + before.length);
+        }
+
+        // Simple Markdown Parser & Escaper
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function parseMarkdown(text) {
+            const lines = text.split('\n');
+            let html = '';
+            let inList = false;
+
+            lines.forEach(line => {
+                let escaped = escapeHtml(line);
+
+                // Headings
+                if (escaped.startsWith('### ')) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<h3 class="text-lg font-serif font-bold text-slate-800 dark:text-slate-100 mt-4 mb-2">${escaped.slice(4)}</h3>`;
+                    return;
+                }
+                if (escaped.startsWith('## ')) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<h2 class="text-xl font-serif font-bold text-slate-800 dark:text-slate-100 mt-6 mb-2">${escaped.slice(3)}</h2>`;
+                    return;
+                }
+                if (escaped.startsWith('# ')) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<h1 class="text-2xl font-serif font-bold text-slate-800 dark:text-slate-100 mt-6 mb-3">${escaped.slice(2)}</h1>`;
+                    return;
+                }
+
+                // Lists
+                if (escaped.startsWith('- ') || escaped.startsWith('* ')) {
+                    if (!inList) {
+                        html += '<ul class="list-disc list-inside space-y-1 my-2 text-slate-700 dark:text-slate-300 pl-2">';
+                        inList = true;
+                    }
+                    let itemContent = escaped.slice(2);
+                    itemContent = applyInlineFormatting(itemContent);
+                    html += `<li>${itemContent}</li>`;
+                    return;
+                } else if (inList) {
+                    html += '</ul>';
+                    inList = false;
+                }
+
+                // Empty Paragraphs / Spacing
+                if (escaped.trim() === '') {
+                    html += '<div class="h-2"></div>';
+                    return;
+                }
+
+                // Regular Paragraphs with Inline Formatting
+                escaped = applyInlineFormatting(escaped);
+                html += `<p class="leading-relaxed">${escaped}</p>`;
+            });
+
+            if (inList) html += '</ul>';
+
+            return html;
+        }
+
+        function applyInlineFormatting(str) {
+            return str
+                .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-slate-900 dark:text-white">$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em class="italic">$1</em>')
+                .replace(/`(.*?)`/g, '<code class="px-1.5 py-0.5 text-xs bg-slate-100 dark:bg-slate-800 rounded font-mono text-brand-600 dark:text-brand-400">$1</code>');
+        }
     </script>
 </body>
-
 </html>
